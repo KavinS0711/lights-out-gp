@@ -45,6 +45,7 @@ A 3D Grand Prix racing game that runs in your browser. Ten cars, three circuits,
 - Suspension physics: every wheel has its own spring and damper, so the car dips, leans and rides over kerbs
 - Tyres that flex: they flatten on the road, bulge under load and lean in corners
 - Normal-mapped asphalt, grass, gravel and kerbs
+- Ray traced reflections of the track and rivals in your car's paint and carbon fibre
 - Screen space reflections, with puddles and raindrop ripples on the road
 - Global illumination: sunlight bounces off the ground and the cars
 - Ray-marched volumetric clouds
@@ -78,7 +79,7 @@ If your laptop has two graphics chips, set your browser to **High performance** 
 | Pause | `Esc` | Start |
 | Mute | `M` | |
 | Bounced light / bloom / motion blur on or off | `G` / `L` / `K` | |
-| Heat haze on or off | `H` | |
+| Heat haze / ray tracing on or off | `H` / `T` | |
 
 ## Built with
 
@@ -112,6 +113,8 @@ blender -b --factory-startup -P blender/build_car.py
 | `src/suspension.js` | Springs, dampers and bumps |
 | `src/tyreflex.js` | Tyre shape under load |
 | `src/brakes.js` | Brake heat and glow |
+| `src/raytrace.js`, `src/bvh.js` | Ray traced reflections |
+| `src/quality.js` | Keeps the game smooth on slower computers |
 | `src/clouds.js`, `src/gi.js` | Clouds and bounced light |
 | `src/particles.js`, `src/effects.js` | Particle system and what sets it off |
 | `src/bloom.js`, `src/motion.js`, `src/haze.js` | Bloom, motion blur and heat haze |

@@ -4,7 +4,7 @@ const HELD = {
   Space: 'drs', KeyE: 'ers', KeyB: 'back',
 };
 const LETTER = { w: 'up', a: 'left', s: 'down', d: 'right' }; // also go by the letter itself, for keyboards that put it elsewhere
-const TAP = { KeyC: 'camera', KeyP: 'pit', KeyR: 'reset', KeyM: 'mute', KeyG: 'gi', KeyL: 'bloom', KeyK: 'motion', KeyH: 'haze', Escape: 'pause', Digit1: 'soft', Digit2: 'medium', Digit3: 'hard' };
+const TAP = { KeyC: 'camera', KeyP: 'pit', KeyR: 'reset', KeyM: 'mute', KeyG: 'gi', KeyL: 'bloom', KeyK: 'motion', KeyH: 'haze', KeyT: 'rays', Escape: 'pause', Digit1: 'soft', Digit2: 'medium', Digit3: 'hard' };
 const PAD_TAP = { 3: 'camera', 1: 'pit', 9: 'pause', 8: 'reset' };
 
 export class Input {

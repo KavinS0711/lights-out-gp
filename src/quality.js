@@ -1,6 +1,7 @@
 // Keeps the game smooth. When frames run slow it first gives up things that are hard to notice, and only then
 // a little sharpness. It judges by the typical frame, so one hiccup changes nothing, and it climbs back later.
 export const LEVELS = [
+  { rays: true, aa: 4, gi: 1, scale: 1 }, // rays: ray traced reflections
   { aa: 4, gi: 1, scale: 1 },
   { aa: 2, gi: 1, scale: 1 },
   { aa: 2, gi: 2, scale: 1 },   // gi: refresh bounced light every so many frames

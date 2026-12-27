@@ -6,6 +6,7 @@ import { World } from './world.js';
 import { Rain, FLAT } from './rain.js';
 import { MotionBlur } from './motion.js';
 import { Bloom, HDR } from './bloom.js';
+import { RayTracer } from './raytrace.js';
 import { LEVELS, Quality } from './quality.js';
 import { HeatHaze } from './haze.js';
 import { GlobalIllumination, lightGlow } from './gi.js';
@@ -37,7 +38,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const sharpest = () => Math.min(devicePixelRatio, 1.5); let sharpness = 1;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.25, 5000);
 const gi = new GlobalIllumination(renderer);
-const bloom = new Bloom(renderer), motion = new MotionBlur(renderer, HDR), haze = new HeatHaze(renderer);
+const bloom = new Bloom(renderer), motion = new MotionBlur(renderer, HDR), haze = new HeatHaze(renderer), rays = new RayTracer();
 const rain = new Rain(scene, renderer); camera.layers.enable(FLAT);
 const fx = new Effects(scene), sound = new Sound(), hud = new Hud();
 const tracks = {}, outlines = {};
@@ -47,14 +48,15 @@ const cam = { h: 0, pos: new THREE.Vector3(), shake: 0, orbit: 2.5 };
 const ghostKey = () => 'ghost.' + (set.weather === 'Rain' ? 'wet.' : '') + set.circuit; // wet and dry laps are kept apart
 const getTrack = (id) => (tracks[id] ||= new Track(CIRCUITS.find((c) => c.id === id)));
 
-function draw() { gi.update(models[race.cars.indexOf(race.player)].group.position, models); 
+function draw() { rays.update(models, race.cars, race.cars.indexOf(race.player));
+  gi.update(models[race.cars.indexOf(race.player)].group.position, models); 
   world.clouds.render(camera, performance.now() / 1000); rain.draw(scene, camera, performance.now() / 1000, bloom.begin()); 
   const hot = haze.draw(bloom.target, camera, models, race.cars, performance.now() / 1000); bloom.finish(motion.apply(bloom.target, camera, models), hot); }
 function resize() { renderer.setPixelRatio(sharpest() * sharpness); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 
 const quality = new Quality(store.get('quality', 0), (q, level) => {
-  gi.every = q.gi; sharpness = q.scale;
+  gi.every = q.gi; rays.allowed = !!q.rays; sharpness = q.scale;
   const aa = sharpest() >= 1.5 ? 2 : q.aa; // dense screens hide jagged edges by themselves
   if (bloom.target.samples !== aa) { bloom.target.samples = aa; bloom.target.dispose(); }
   resize(); store.set('quality', level);
@@ -68,11 +70,11 @@ function prepare() {
   if (t !== track || raining !== !!world.theme.wet) {
     world?.dispose(); track = t; world = new World(scene, renderer, t, raining); renderer.toneMappingExposure = world.theme.exposure;
     setCarReflections(world.env.texture, !!world.theme.night); rain.setWorld(world); gi.setWorld(world);
-    sound.wet = raining; fx.setWorld(world); haze.setWorld(world); motion.amount = raining ? 0.55 : 1; // keeps the wet road's mirror readable
+    sound.wet = raining; fx.setWorld(world); haze.setWorld(world); rays.setWorld(world); motion.amount = raining ? 0.55 : 1; // keeps the wet road's mirror readable
   }
   models.forEach((m) => m.dispose()); ghost?.dispose(); ghost = null;
   race = new Race(track, { mode: set.mode, laps: set.laps, difficulty: set.difficulty, team: set.team, wet: raining, tyre: raining ? set.rainTyre : set.tyre, grid: set.grid, assists: set.assists });
-  models = race.cars.map((c) => { const m = new CarModel(c.team, c.second); lightGlow(m.glow, world); scene.add(m.group); return m; });
+  models = race.cars.map((c) => { const m = new CarModel(c.team, c.second, c === race.player); lightGlow(m.glow, world); scene.add(m.group); return m; });
   race.player.nextTyre = raining ? (set.rainTyre === 'I' ? 'W' : 'I') : set.tyre === 'H' ? 'S' : 'H';
   cam.h = race.player.h; finishT = 0; fx.reset(); world.setLights(0);
   trialData = null;
@@ -199,6 +201,7 @@ const input = new Input((a) => {
   const p = race.player;
   if (a === 'gi') { gi.on = CarModel.glow = !gi.on; hud.message(`Bounce light ${gi.on ? 'on' : 'off'}`, 1200); }
   if (a === 'motion') { motion.on = !motion.on; hud.message(`Motion blur ${motion.on ? 'on' : 'off'}`, 1200); }
+  if (a === 'rays') { rays.on = !rays.on; if (rays.on && !rays.allowed) quality.set(0); hud.message(`Ray tracing ${rays.on ? 'on' : 'off'}`, 1200); }
   if (a === 'haze') { haze.on = !haze.on; hud.message(`Heat haze ${haze.on ? 'on' : 'off'}`, 1200); }
   if (a === 'bloom') { bloom.on = !bloom.on; hud.message(`Bloom ${bloom.on ? 'on' : 'off'}`, 1200); }
   if (a === 'camera') { set.camera = (set.camera + 1) % 4; save(); }
@@ -349,5 +352,5 @@ function frame(t) {
 }
 
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'race') pause(); });
-loadCars().then(() => { buildMenu(); prepare(); quality.set(quality.level); toMenu(); requestAnimationFrame(frame); });
-window.game = { get race() { return race; }, get track() { return track; }, get world() { return world; }, get state() { return state; }, set, input, tick, gi, rain, fx, bloom, motion, haze, quality, renderer, scene, camera, start: startSession, render: draw };
+loadCars().then(() => { rays.setCar(...CarModel.outline()); buildMenu(); prepare(); quality.set(quality.level); toMenu(); requestAnimationFrame(frame); });
+window.game = { get race() { return race; }, get track() { return track; }, get world() { return world; }, get state() { return state; }, set, input, tick, gi, rain, fx, bloom, motion, haze, rays, quality, renderer, scene, camera, start: startSession, render: draw };

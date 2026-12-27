@@ -8,6 +8,7 @@ import { FINISH, makeSurfaces } from './surfaces.js';
 import { FLAT } from './rain.js';
 import { receiveGI, carGlow } from './gi.js';
 import { TEAMS, COMPOUNDS } from './circuits.js';
+import { traced } from './raytrace.js';
 import { brakeGlow, brakeHeat, brakeMaterial } from './brakes.js';
 import { flexible, newFlex, SAG } from './tyreflex.js';
 import { Suspension, WHEELS } from './suspension.js';
@@ -136,7 +137,10 @@ function livery(teamIndex, second) {
 
 export class CarModel {
   static glow = true;
-  constructor(teamIndex, second = false) {
+  /** The low-detail car, for the ray tracer. */
+  static outline() { return [shared.src.body_lod, COLORS, WHEELS]; }
+
+  constructor(teamIndex, second = false, player = false) {
     const S = shared, L = livery(teamIndex, second);
     this.group = new THREE.Group();
     this.chassis = new THREE.Group();
@@ -151,8 +155,9 @@ export class CarModel {
     this.glow = carGlow(TEAMS[teamIndex].body); this.group.add(this.glow);
     this.contact.layers.set(FLAT); this.glow.layers.set(FLAT);
     this.light = new THREE.Mesh(S.light.geo, S.light.mat); this.light.visible = false; this.chassis.add(this.light);
-    this.hi = detail(L.hi); this.lo = detail(L.lo); this.lo.visible = false;
-    this.flap = new THREE.Mesh(L.flap, S.paint);
+    this.own = player ? new Map([[S.paint, traced(S.paint, 0.6)], [S.carbon, traced(S.carbon, 0.5)]]) : new Map(); // only the player's car traces rays
+    this.hi = detail(L.hi.map(([geo, mat]) => [geo, this.own.get(mat) || mat])); this.lo = detail(L.lo); this.lo.visible = false;
+    this.flap = new THREE.Mesh(L.flap, this.own.get(S.paint) || S.paint);
     this.flap.position.set(0, 0.935, -2.5); this.flap.rotation.x = 0.62;
     this.chassis.add(this.flap);
     this.wheels = []; this.heat = 0; this.hot = [brakeMaterial(), brakeMaterial()]; // rear, front
@@ -173,7 +178,7 @@ export class CarModel {
 
   compound(k) { if (k === this._c) return; this._c = k; for (const w of this.wheels) { w.stripe.color.copy(shared.comp[k].color); w.stripe.emissive.copy(shared.comp[k].color); } }
 
-  dispose() { this.group.removeFromParent(); this.glow.material.dispose(); this.hot.forEach((m) => m.dispose()); for (const w of this.wheels) { w.tyre.dispose(); w.stripe.dispose(); } }
+  dispose() { this.group.removeFromParent(); this.glow.material.dispose(); this.hot.forEach((m) => m.dispose()); this.own.forEach((m) => m.dispose()); for (const w of this.wheels) { w.tyre.dispose(); w.stripe.dispose(); } }
 
   sync(c, dt, distance = 0, track = null) {
     this.hi.visible = distance < 38; this.lo.visible = !this.hi.visible;

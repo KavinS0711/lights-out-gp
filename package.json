@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "dev": "node build.mjs --serve",
-    "test": "node test/sim.test.mjs && node test/sim.test.mjs \"\" wet && node test/slippery.test.mjs && node test/suspension.test.mjs && node test/brakes.test.mjs && node test/input.test.mjs && node test/quality.test.mjs"
+    "test": "node test/sim.test.mjs && node test/sim.test.mjs \"\" wet && node test/slippery.test.mjs && node test/suspension.test.mjs && node test/brakes.test.mjs && node test/input.test.mjs && node test/quality.test.mjs && node test/bvh.test.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"
