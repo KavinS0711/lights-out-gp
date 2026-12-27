@@ -43,6 +43,7 @@ A 3D Grand Prix racing game that runs in your browser. Ten cars, three circuits,
 
 - Car modelled in Blender, with physically based paint, carbon fibre and rubber
 - Suspension physics: every wheel has its own spring and damper, so the car dips, leans and rides over kerbs
+- Tyres that flex: they flatten on the road, bulge under load and lean in corners
 - Normal-mapped asphalt, grass, gravel and kerbs
 - Screen space reflections, with puddles and raindrop ripples on the road
 - Global illumination: sunlight bounces off the ground and the cars
@@ -105,6 +106,7 @@ blender -b --factory-startup -P blender/build_car.py
 | `src/world.js`, `src/ground.js`, `src/trees.js` | Scenery, road surface and trees |
 | `src/rain.js`, `src/puddles.js` | Rain, reflections and puddles |
 | `src/suspension.js` | Springs, dampers and bumps |
+| `src/tyreflex.js` | Tyre shape under load |
 | `src/clouds.js`, `src/gi.js` | Clouds and bounced light |
 | `src/particles.js`, `src/effects.js` | Particle system and what sets it off |
 | `src/bloom.js`, `src/motion.js` | Bloom and motion blur |

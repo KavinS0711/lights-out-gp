@@ -59,7 +59,7 @@ function prepare() {
     setCarReflections(world.env.texture, !!world.theme.night); rain.setWorld(world); gi.setWorld(world);
     sound.wet = raining; fx.setWorld(world); motion.amount = raining ? 0.55 : 1; // keeps the wet road's mirror readable
   }
-  models.forEach((m) => { scene.remove(m.group); m.glow.material.dispose(); }); if (ghost) scene.remove(ghost.group); ghost = null;
+  models.forEach((m) => m.dispose()); ghost?.dispose(); ghost = null;
   race = new Race(track, { mode: set.mode, laps: set.laps, difficulty: set.difficulty, team: set.team, wet: raining, tyre: raining ? set.rainTyre : set.tyre, grid: set.grid, assists: set.assists });
   models = race.cars.map((c) => { const m = new CarModel(c.team, c.second); lightGlow(m.glow, world); scene.add(m.group); return m; });
   race.player.nextTyre = raining ? (set.rainTyre === 'I' ? 'W' : 'I') : set.tyre === 'H' ? 'S' : 'H';

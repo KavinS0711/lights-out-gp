@@ -8,6 +8,7 @@ import { FINISH, makeSurfaces } from './surfaces.js';
 import { FLAT } from './rain.js';
 import { receiveGI, carGlow } from './gi.js';
 import { TEAMS, COMPOUNDS } from './circuits.js';
+import { flexible, newFlex, SAG } from './tyreflex.js';
 import { Suspension, WHEELS } from './suspension.js';
 
 const COLORS = { carbon: 0x202328, dark: 0x050506, metal: 0x8b9096, visor: 0x0a0c12, light: 0xff1414, rubber: 0x161616, rim: 0x4a4e55 };
@@ -153,7 +154,7 @@ export class CarModel {
     this.flap = new THREE.Mesh(L.flap, S.paint);
     this.flap.position.set(0, 0.935, -2.5); this.flap.rotation.x = 0.62;
     this.chassis.add(this.flap);
-    this.wheels = []; this.rings = [];
+    this.wheels = [];
     for (const [x, z, front] of WHEELS) {
       const hub = new THREE.Group(); hub.position.set(x, 0.36, z);
       const w = front ? S.wf : S.wr, m = new THREE.Mesh(w.tyre, S.rubber); m.add(new THREE.Mesh(w.rim, S.parts));
@@ -161,13 +162,16 @@ export class CarModel {
       m.add(r); hub.add(m); this.group.add(hub);
       const arm = new THREE.Group(); arm.position.set(Math.sign(x) * HINGE, 0.36, 0); this.chassis.add(arm);
       for (const [geo, mat] of S.arms[this.wheels.length]) arm.add(new THREE.Mesh(geo, S[mat]));
-      this.wheels.push({ hub, m, front, arm }); this.rings.push(r);
+      const flex = newFlex(front); // soft materials for close up, the shared stiff ones from afar
+      this.wheels.push({ hub, m, r, front, arm, flex: flex.value, tyre: flexible(S.rubber, flex), stripe: flexible(S.comp.M, flex) });
     }
     this.suspension = new Suspension(); this.flapA = 0.62; this.spin = 0;
     this.compound('M');
   }
 
-  compound(k) { if (k === this._c) return; this._c = k; for (const r of this.rings) r.material = shared.comp[k]; }
+  compound(k) { if (k === this._c) return; this._c = k; for (const w of this.wheels) { w.stripe.color.copy(shared.comp[k].color); w.stripe.emissive.copy(shared.comp[k].color); } }
+
+  dispose() { this.group.removeFromParent(); this.glow.material.dispose(); for (const w of this.wheels) { w.tyre.dispose(); w.stripe.dispose(); } }
 
   sync(c, dt, distance = 0, track = null) {
     this.hi.visible = distance < 38; this.lo.visible = !this.hi.visible;
@@ -176,6 +180,7 @@ export class CarModel {
     this.group.rotation.set(-c.pitch, c.h, 0, 'YXZ');
     const sus = this.suspension; if (track && dt > 0) sus.step(c, track, dt);
     this.chassis.rotation.set(sus.pitch, 0, sus.roll); this.chassis.position.y = sus.y;
+    this.compound(c.tyre);
     this.flapA += ((c.drsOpen ? 0.03 : 0.62) - this.flapA) * Math.min(1, dt * 14);
     this.flap.rotation.x = this.flapA;
     this.spin = (this.spin + c.v * dt / 0.36) % (Math.PI * 2);
@@ -183,11 +188,13 @@ export class CarModel {
     this.wheels.forEach((w, i) => {
       const q = sus.wheels[i], side = Math.sign(q.x);
       w.m.rotation.x = this.spin; if (w.front) w.hub.rotation.y = st;
-      w.hub.position.y = 0.36 + q.y; w.arm.visible = this.hi.visible;
-      w.arm.rotation.z = side * (q.y - (sus.y + q.x * sus.roll - q.z * sus.pitch)) / (Math.abs(q.x) - HINGE); // swing to meet the wheel
+      w.m.material = this.hi.visible ? w.tyre : shared.rubber; w.r.material = this.hi.visible ? w.stripe : shared.comp[this._c];
+      w.flex.x = this.spin; w.flex.y = THREE.MathUtils.clamp(SAG + q.road - q.y, 0, 0.055); // squashed until the tyre just meets the road
+      w.flex.z = THREE.MathUtils.clamp((c.latAcc || 0) / 45, -1, 1) * 0.034 * THREE.MathUtils.clamp(q.load, 0, 2) * 0.7;
+      w.hub.position.y = 0.36 + q.y - SAG; w.arm.visible = this.hi.visible;
+      w.arm.rotation.z = side * (q.y - SAG - (sus.y + q.x * sus.roll - q.z * sus.pitch)) / (Math.abs(q.x) - HINGE); // swing to meet the wheel
     });
     // As in real F1, the tail light flashes in the rain. In the dry it shows when the car slows and recharges.
     this.light.visible = c.wet ? (performance.now() + c.id * 97) % 250 < 150 : c.brake > 0.15 && c.v > 5;
-    this.compound(c.tyre);
   }
 }
