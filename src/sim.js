@@ -194,7 +194,7 @@ export class Race {
     if (loose) acc -= vf * (c.surface === 'gravel' ? 0.5 : 0.22);
 
     // Steering: full lock asks for slightly more than the tyres can give.
-    const rate = steer === 0 || Math.sign(steer) !== Math.sign(c.steer) ? 7.5 : 4.2;
+    const rate = steer * c.steer < 0 ? 13 : steer === 0 ? 7.5 : 4.2; // switching sides first snaps the wheel back to the middle
     const analog = input.analog ? 14 : rate;
     c.steer += clamp(steer - c.steer, -analog * dt, analog * dt);
     const kMax = Math.min(0.09, 1.07 * latAvail / Math.max(vf * vf, 1));
