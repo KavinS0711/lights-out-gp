@@ -2,6 +2,8 @@
 
 A 3D Grand Prix racing game that runs in your browser. Ten cars, three circuits, real rain and a wet road that works like a mirror, all in a single HTML file that works offline.
 
+**Play it now:** [kavins0711.github.io/lights-out-gp](https://kavins0711.github.io/lights-out-gp/)
+
 ![Racing through the rain at night: tail lights and floodlights reflected in the wet road](docs/night-rain.jpg)
 
 ## Highlights
@@ -10,7 +12,7 @@ A 3D Grand Prix racing game that runs in your browser. Ten cars, three circuits,
 - **A road that mirrors the scene**, using screen space reflections
 - **23,000 trees on every circuit**, with full 3D models up close
 - **Volumetric clouds, global illumination, bloom and motion blur**
-- **Nothing to install**: download one file and play
+- **Nothing to install**: play from a link, or download one file
 
 | | |
 |---|---|
@@ -51,7 +53,7 @@ A 3D Grand Prix racing game that runs in your browser. Ten cars, three circuits,
 
 ## Play
 
-Download [`Lights Out GP.html`](Lights%20Out%20GP.html) and open it in a browser with WebGL 2, such as Chrome or Edge.
+Play [in your browser](https://kavins0711.github.io/lights-out-gp/), or download [`Lights Out GP.html`](Lights%20Out%20GP.html) to play offline. You need a computer and a browser with WebGL 2, such as Chrome or Edge.
 
 If your laptop has two graphics chips, set your browser to **High performance** in Windows Settings > System > Display > Graphics.
 
