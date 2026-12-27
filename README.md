@@ -49,6 +49,7 @@ A 3D Grand Prix racing game that runs in your browser. Ten cars, three circuits,
 - Global illumination: sunlight bounces off the ground and the cars
 - Ray-marched volumetric clouds
 - A GPU particle system for spray, mist, tyre smoke, dust, stones and sparks
+- Rubber that tears off hard-working tyres, tumbles through the air and collects off the racing line
 - HDR bloom on floodlights, tail lights, sparks and the sun
 - Motion blur worked out separately for the track and each car, so your own car stays sharp
 - Resolution that drops automatically if your computer can't keep up

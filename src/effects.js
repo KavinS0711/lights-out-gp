@@ -59,7 +59,21 @@ export class Effects {
         } else this.lastWheel[key] = [x, y, z];
         if (R() < dt * 40) this.particles.emit('smoke', x, y + 0.15, z, c.vx * 0.22 + R() - 0.5, 0.5 + R(), c.vz * 0.22 + R() - 0.5, y, { alpha: Math.min(1, c.slip * 2.2) }, R() * dt);
       } else delete this.lastWheel[key];
+      if (!this.wet && c.surface !== 'grass' && c.surface !== 'gravel') this.rubber(c, w, x, y, z, v, dt);
       if ((c.surface === 'grass' || c.surface === 'gravel') && v > 5) this.dirt(c, x, y, z, v, dt);
+    }
+  }
+
+  /** Shreds of rubber torn off a hard-working tyre, and the loose bits it kicks up when it runs wide of the racing line. */
+  rubber(c, w, x, y, z, v, dt) {
+    if (v < 12) return;
+    const turn = c.latAcc || 0, front = w < 2, outer = (w % 2 ? -1 : 1) * turn < 0; // cornering leans on the outside tyres
+    const work = clamp01((Math.abs(turn) - 14) / 26) * (outer ? 1 : 0.3) + clamp01((-(c.longAcc || 0) - 18) / 30) * (front ? 0.8 : 0.4) + clamp01(c.slip * 3);
+    const wide = clamp01((Math.abs(c.off || 0) - 2.2) / 2) * clamp01(v / 50); // c.off: metres from the racing line
+    const s = Math.sin(c.h), k = Math.cos(c.h);
+    for (let n = Math.floor((work * 26 + wide * 14) * dt + R()); n > 0; n--) {
+      const ago = R() * dt, keep = 0.35 + R() * 0.4, side = (R() - 0.5) * 3 - Math.sign(turn) * work * 1.5, o = (R() - 0.5) * 0.34;
+      this.particles.emit('rubber', x - s * 0.3 + k * o - c.vx * ago, y + 0.05 + R() * 0.2, z - k * 0.3 - s * o - c.vz * ago, c.vx * keep + k * side, 0.8 + R() * 3.6 * clamp01(v / 45), c.vz * keep - s * side, y, { size: 0.6 + R() * 0.9 }, ago);
     }
   }
 

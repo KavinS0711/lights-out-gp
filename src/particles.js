@@ -4,9 +4,10 @@
 // Shapes: PUFF  soft, lit cloud of mist, smoke or dust
 //         STREAK thin line stretched along its motion as the camera sees it: water drops and sparks
 //         CHIP  small solid piece: stones and clods of earth
+//         SHRED curled strip of rubber torn off a tyre
 import * as THREE from 'three';
 
-export const PUFF = 0, STREAK = 1, CHIP = 2;
+export const PUFF = 0, STREAK = 1, CHIP = 2, SHRED = 3;
 export const MAX = 20000;
 const STRIDE = 20;
 
@@ -19,6 +20,7 @@ export const KINDS = {
   smoke:  { shape: PUFF, drag: 1.6, g: -0.5, size: 0.4, grow: 2.6, life: 1.3, alpha: 0.18, color: [0.95, 0.95, 0.97] },
   dust:   { shape: PUFF, drag: 1.5, g: 0.3, size: 0.4, grow: 2.8, life: 1.5, alpha: 0.2, color: [0.62, 0.5, 0.33] },
   chip:   { shape: CHIP, drag: 0.2, g: 9.8, size: 0.035, life: 1.3, alpha: 1, color: [0.5, 0.42, 0.3], bounce: 0.35 },
+  rubber: { shape: SHRED, drag: 0.9, g: 9.8, size: 0.021, life: 3.2, alpha: 1, color: [0.045, 0.045, 0.05], bounce: 0.4 },
   spark:  { shape: STREAK, drag: 0.4, g: 9.8, size: 0.013, life: 0.8, alpha: 1, color: [26, 9, 1.4], bounce: 0.45, glow: 1 },
 };
 
@@ -67,12 +69,12 @@ export class Particles {
           if (t < 0. || f >= 1.) return;
           float k = pForm.z, slow = exp(-k * t), e = (1. - slow) / k;
           vec3 v = wind + (pMove.xyz - wind) * slow, p = pBorn.xyz + wind * (t - e) + pMove.xyz * e;
-          float g = pForm.w, size = pForm.x + pForm.y * f * (2. - f);
+          float g = pForm.w, size = pForm.x + pForm.y * f * (2. - f), air = t;
           if (shape < .5) { p.y = max(pBorn.y + pMove.y * e - g * (t - e) / k, ground + size * .22); }
           else { // falls freely, then bounces once or is gone
             float h = max(0., pBorn.y - ground), hit = (pMove.y + sqrt(pMove.y * pMove.y + 2. * g * h)) / g, b = fract(pKind.w);
             v.y = pMove.y - g * t; p.y = pBorn.y + pMove.y * t - .5 * g * t * t;
-            if (t > hit) { if (b < .01) return; float s = t - hit, up = (g * hit - pMove.y) * b; v.y = up - g * s; p.y = ground + max(0., up * s - .5 * g * s * s); if (p.y <= ground) v *= 0.; }
+            if (t > hit) { if (b < .01) return; float s = t - hit, up = (g * hit - pMove.y) * b; air = min(t, hit + 2. * up / g); v.y = up - g * s; p.y = ground + max(0., up * s - .5 * g * s * s); if (p.y <= ground) v *= 0.; }
           }
           vec4 m = viewMatrix * vec4(p, 1.); float d = -m.z;
           if (d < .3) return;
@@ -91,7 +93,8 @@ export class Particles {
             if (q.y > 0.) m = tail;
             m.xy += vec2(-along.y, along.x) * q.x * wide + along * q.y * wide;
           } else {
-            float a = seed * 40. + t * (8. + seed * 14.), c = cos(a), s = sin(a); m.xy += mat2(c, s, -s, c) * q * vec2(1., .6 + seed * .4) * size;
+            if (shape > 2.5) size = max(size, d * px * 1.4);
+            float a = seed * 40. + air * (8. + seed * 14.), c = cos(a), s = sin(a); m.xy += mat2(c, s, -s, c) * q * vec2(1., .6 + seed * .4) * size; // tumbles until it lands
           }
           viewZ = m.z; gl_Position = projectionMatrix * m;
         }`,
@@ -111,7 +114,7 @@ export class Particles {
             col *= sky * (.8 + .2 * up) + sunCol * (.45 + .3 * lit);
           } else if (more.x < 1.5) {
             a *= (1. - q.x * q.x) * smoothstep(1., .3, abs(q.y)); if (more.y < .5) col *= sky + sunCol * .5;
-          } else { if (length(q) > 1.) discard; a *= smoothstep(1., .8, more.z); col *= sky + sunCol * .5; }
+          } else { if (more.x < 2.5 ? length(q) > 1. : abs(q.y + .45 - q.x * q.x * .9) > .5 - q.x * q.x * .3) discard; a *= smoothstep(1., .8, more.z); col *= sky + sunCol * .5; }
           gl_FragColor = vec4(col, 1.);
           #ifdef USE_FOG
             if (more.y < .5) gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar, -viewZ));
