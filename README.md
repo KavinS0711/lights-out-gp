@@ -10,13 +10,16 @@ A 3D Grand Prix racing game that runs in your browser. Ten cars, three circuits,
 
 - **Rain that changes the race**: a slippery track, puddles that make the car slide, wet tyres, and spray that hides the cars ahead
 - **A road that mirrors the scene**, using screen space reflections
+- **Ray traced reflections** of the track and rivals in your car's paint and carbon fibre
+- **A car that feels alive**: working suspension, flexing tyres, brakes that glow red and rubber that flies off
 - **23,000 trees on every circuit**, with full 3D models up close
-- **Volumetric clouds, global illumination, bloom and motion blur**
+- **Volumetric clouds, global illumination, bloom, motion blur and heat haze**
 - **Nothing to install**: play from a link, or download one file
 
 | | |
 |---|---|
 | ![Ardenwood, a forest circuit](docs/forest.jpg) | ![Costa Brisa, a coastal circuit](docs/coast.jpg) |
+| ![Brake discs glowing through the front wheel](docs/brakes.jpg) | ![Riding over a kerb](docs/kerb.jpg) |
 
 ![Waiting for the lights on a wet grid at Costa Brisa](docs/coast-rain.jpg)
 
@@ -29,7 +32,11 @@ A 3D Grand Prix racing game that runs in your browser. Ten cars, three circuits,
 - Three circuits: Costa Brisa (coastal), Ardenwood (forest) and Al Noor (desert night race)
 - Five teams, DRS, ERS boost, slipstreaming, tyre wear, damage and pit stops
 - Track limits, with warnings and time penalties
-- Driving assists: full, racing line only, or off
+- Driving assists: full (helps with braking, wheelspin and holding a straight line), racing line only, or off
+- Four camera views, plus look back
+- On-screen timing tower, track map, lap times, rev lights, and a marker that shows which way you are steering
+- Keyboard steering that responds to quick taps, plus gamepad support
+- Engine, wind, tyre, kerb and rain sounds, all made by code with no audio files
 
 **Rain**
 
@@ -75,7 +82,7 @@ If your laptop has two graphics chips, set your browser to **High performance** 
 | Choose the next tyres | `1` `2` `3` | |
 | Change camera | `C` | Y |
 | Look back | `B` | Right bumper |
-| Return to the track | `R` | Back |
+| Put the car back on the track | `R` | Back |
 | Pause | `Esc` | Start |
 | Mute | `M` | |
 | Bounced light / bloom / motion blur on or off | `G` / `L` / `K` | |
@@ -93,8 +100,10 @@ Requires Node.js 20 or later.
 npm install
 npm run dev      # http://localhost:5173, rebuilds on every reload
 npm run build    # writes Lights Out GP.html
-npm test         # laps and full races on every circuit, wet and dry
+npm test         # full races on every circuit, wet and dry, plus the checks below
 ```
+
+The tests also cover wet-road grip, suspension, brake heat, keyboard steering, automatic quality and the ray tracer.
 
 To rebuild the car model, run this with Blender 5.3. It writes `src/assets/car.glb`, which the game uses, and `blender/f1car.blend` to look at:
 
@@ -107,6 +116,8 @@ blender -b --factory-startup -P blender/build_car.py
 | File | What it does |
 |---|---|
 | `src/sim.js`, `src/track.js` | Driving, rivals, tyres, pit stops and race rules |
+| `src/input.js` | Keyboard and gamepad |
+| `src/main.js`, `src/hud.js`, `src/audio.js` | Game loop, menus, cameras, on-screen displays and sound |
 | `src/circuits.js` | Circuits, teams and tyre grip |
 | `src/world.js`, `src/ground.js`, `src/trees.js` | Scenery, road surface and trees |
 | `src/rain.js`, `src/puddles.js` | Rain, reflections and puddles |
@@ -120,6 +131,7 @@ blender -b --factory-startup -P blender/build_car.py
 | `src/bloom.js`, `src/motion.js`, `src/haze.js` | Bloom, motion blur and heat haze |
 | `src/carmodel.js`, `src/surfaces.js` | Car model and its materials |
 | `blender/build_car.py` | Builds the car in Blender |
+| `test/` | Automatic tests |
 
 To add a circuit, give `src/circuits.js` a list of `[x, z, corner radius, elevation]` points and a colour theme.
 
