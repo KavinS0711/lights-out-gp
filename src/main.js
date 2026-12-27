@@ -285,7 +285,7 @@ function moveCamera(dt, back) {
   }
   camera.clearViewOffset();
   let dh = p.h - cam.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
-  cam.h += dh * Math.min(1, dt * 7.5);
+  cam.h += dh * Math.min(1, dt * 3.6); // trails behind the car, so you can see it turn
   cam.shake = Math.max(0, cam.shake - dt * 2.2);
   const j = cam.shake * 0.25 + (p.surface === 'kerb' ? 0.012 : p.surface !== 'road' ? 0.04 : 0) * Math.min(1, v / 30) + (v / 95) ** 3 * 0.006;
   const jx = (Math.random() - 0.5) * j, jy = (Math.random() - 0.5) * j;

@@ -68,6 +68,7 @@ kbd { font: inherit; text-align: right; color: var(--dim); }
 #revs { display: flex; gap: 4px; } #revs i { flex: 1; height: 9px; border-radius: 2px; background: rgba(255, 255, 255, .12); }
 #main { display: flex; align-items: baseline; justify-content: center; gap: 12px; line-height: 1; margin: 9px 0; }
 #gear { font-size: 60px; font-weight: 700; width: 44px; text-align: center; } #speed { font-size: 48px; width: 86px; text-align: right; } #main small { font-size: 16px; color: var(--dim); }
+#steer { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; } #steer span { position: relative; flex: 1; height: 5px; border-radius: 2px; background: rgb(255 255 255 / .16); } #wheel { position: absolute; left: 50%; top: -3px; width: 12px; height: 11px; margin-left: -6px; border-radius: 3px; background: #fff; }
 #pedals { display: grid; gap: 4px; } #pedals i { height: 5px; border-radius: 2px; transform-origin: left; transform: scaleX(0); } #thr { background: var(--green); } #brk { background: var(--red); }
 #status { position: absolute; right: 22px; bottom: 22px; width: 200px; display: grid; gap: 8px; background: var(--panel); border-radius: 6px; padding: 12px 14px; font-size: 16px; }
 #drs { text-align: center; padding: 4px; border-radius: 3px; background: rgba(255, 255, 255, .08); color: var(--dim); font-weight: 600; }

@@ -42,6 +42,7 @@ export class Hud {
     const lit = Math.round(Math.max(0, (p.rpm - 0.45) / 0.53) * 15);
     this.revs.forEach(([e, c], i) => { const v = i < lit ? c : ''; if (e._v !== v) { e._v = v; e.style.background = v; } });
     $('thr').style.transform = `scaleX(${p.throttle})`; $('brk').style.transform = `scaleX(${p.brake})`;
+    $('wheel').style.left = `${50 - Math.max(-1, Math.min(1, p.steer)) * 44}%`;
     $('drs').className = p.drsOpen ? 'open' : p.drsOk ? 'ok' : '';
     this.text('drs', p.drsOpen ? 'DRS open' : p.drsOk ? 'DRS: press Space' : 'DRS');
     $('ers').className = 'bar' + (p.ersOn ? ' on' : ''); this.bar('ers', p.ers);
