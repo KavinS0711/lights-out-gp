@@ -54,7 +54,7 @@ A 3D Grand Prix racing game that runs in your browser. Ten cars, three circuits,
 - Heat haze behind the exhausts, and over the road on dry days
 - HDR bloom on floodlights, tail lights, sparks and the sun
 - Motion blur worked out separately for the track and each car, so your own car stays sharp
-- Resolution that drops automatically if your computer can't keep up
+- Automatic quality: on slower computers it eases off subtle effects before sharpness, and turns them back up when it can
 
 ## Play
 

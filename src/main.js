@@ -6,6 +6,7 @@ import { World } from './world.js';
 import { Rain, FLAT } from './rain.js';
 import { MotionBlur } from './motion.js';
 import { Bloom, HDR } from './bloom.js';
+import { LEVELS, Quality } from './quality.js';
 import { HeatHaze } from './haze.js';
 import { GlobalIllumination, lightGlow } from './gi.js';
 import { CarModel, loadCars, setCarReflections } from './carmodel.js';
@@ -33,14 +34,14 @@ try {
 }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-let quality = Math.min(devicePixelRatio, 1.5);
+const sharpest = () => Math.min(devicePixelRatio, 1.5); let sharpness = 1;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.25, 5000);
 const gi = new GlobalIllumination(renderer);
 const bloom = new Bloom(renderer), motion = new MotionBlur(renderer, HDR), haze = new HeatHaze(renderer);
 const rain = new Rain(scene, renderer); camera.layers.enable(FLAT);
 const fx = new Effects(scene), sound = new Sound(), hud = new Hud();
 const tracks = {}, outlines = {};
-let track, world, race, models = [], ghost = null, state = 'menu', trialData = null, finishT = 0, slowT = 0, frames = 0;
+let track, world, race, models = [], ghost = null, state = 'menu', trialData = null, finishT = 0;
 const cam = { h: 0, pos: new THREE.Vector3(), shake: 0, orbit: 2.5 };
 
 const ghostKey = () => 'ghost.' + (set.weather === 'Rain' ? 'wet.' : '') + set.circuit; // wet and dry laps are kept apart
@@ -49,8 +50,16 @@ const getTrack = (id) => (tracks[id] ||= new Track(CIRCUITS.find((c) => c.id ===
 function draw() { gi.update(models[race.cars.indexOf(race.player)].group.position, models); 
   world.clouds.render(camera, performance.now() / 1000); rain.draw(scene, camera, performance.now() / 1000, bloom.begin()); 
   const hot = haze.draw(bloom.target, camera, models, race.cars, performance.now() / 1000); bloom.finish(motion.apply(bloom.target, camera, models), hot); }
-function resize() { renderer.setPixelRatio(quality); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+function resize() { renderer.setPixelRatio(sharpest() * sharpness); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
+
+const quality = new Quality(store.get('quality', 0), (q, level) => {
+  gi.every = q.gi; sharpness = q.scale;
+  const aa = sharpest() >= 1.5 ? 2 : q.aa; // dense screens hide jagged edges by themselves
+  if (bloom.target.samples !== aa) { bloom.target.samples = aa; bloom.target.dispose(); }
+  resize(); store.set('quality', level);
+  if (level === LEVELS.length - 1 && !quality.told) { quality.told = true; hud.message('Running slowly. If your laptop has a second graphics chip, set your browser to High performance in Windows display settings.', 8000); }
+});
 
 /* ---------- Session setup ---------- */
 function prepare() {
@@ -82,7 +91,7 @@ function prepare() {
 function startSession() {
   sound.start(); sound.setVolume(set.volume);
   prepare(); hud.begin(race);
-  state = 'race'; input.active = true;
+  state = 'race'; input.active = true; quality.rest();
   $('menu').hidden = $('keys').hidden = $('overlay').hidden = true; $('hud').hidden = false;
   document.activeElement?.blur();
   if (race.trial) hud.radio('Rolling start. Your lap begins at the line.');
@@ -170,7 +179,7 @@ function pause() {
     $('vol').oninput = (e) => { set.volume = +e.target.value; save(); sound.setVolume(set.volume); };
   } else if (state === 'paused') resume();
 }
-function resume() { state = 'race'; input.active = true; $('overlay').hidden = true; document.activeElement?.blur(); }
+function resume() { state = 'race'; input.active = true; quality.rest(); $('overlay').hidden = true; document.activeElement?.blur(); }
 
 function results() {
   state = 'results'; input.active = false;
@@ -336,13 +345,9 @@ function frame(t) {
   const dt = clamp(raw, 0.001, 0.05);
   tick(dt);
   draw();
-  // Drop resolution if the machine cannot keep up.
-  if (state === 'race' && raw < 0.2) {
-    slowT += raw; frames++;
-    if (frames >= 45) { if (slowT / frames > 0.0225 && quality > 0.65) { quality = Math.max(0.65, quality * 0.82); resize(); } slowT = frames = 0; }
-  }
+  if (state === 'race') quality.frame(raw);
 }
 
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'race') pause(); });
-loadCars().then(() => { buildMenu(); prepare(); resize(); toMenu(); requestAnimationFrame(frame); });
-window.game = { get race() { return race; }, get track() { return track; }, get world() { return world; }, get state() { return state; }, set, input, tick, gi, rain, fx, bloom, motion, haze, renderer, scene, camera, start: startSession, render: draw };
+loadCars().then(() => { buildMenu(); prepare(); quality.set(quality.level); toMenu(); requestAnimationFrame(frame); });
+window.game = { get race() { return race; }, get track() { return track; }, get world() { return world; }, get state() { return state; }, set, input, tick, gi, rain, fx, bloom, motion, haze, quality, renderer, scene, camera, start: startSession, render: draw };

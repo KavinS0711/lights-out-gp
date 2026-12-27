@@ -56,7 +56,7 @@ const VERT = 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }';
 
 export class GlobalIllumination {
   constructor(renderer) {
-    this.renderer = renderer; this.on = true; this.turn = 0; this.world = null;
+    this.renderer = renderer; this.on = true; this.every = 1; this.beat = 0; this.turn = 0; this.world = null;
     this.sunView = half(SUN, SUN, 3, THREE.NearestFilter, true); this.lamps = half(P, P, 3); this.grid = half(G * LAYERS, G, 3, THREE.LinearFilter);
     this.cam = new THREE.OrthographicCamera(-SIZE / 2, SIZE / 2, SIZE / 2, -SIZE / 2, 1, 420);
     this.heights = new THREE.DataTexture(new Uint16Array(G * G), G, G, THREE.RedFormat, THREE.HalfFloatType);
@@ -148,6 +148,7 @@ export class GlobalIllumination {
     field.giPower.value = this.on ? POWER : 0;
     if (!this.on || !this.world) return;
     if (this.turn === 0) { this.seeSun(pos, models); this.spread(pos); this.seeSun(pos, models); this.spread(pos); this.turn = 1; return; }
+    if (this.beat++ % this.every) return;
     if (this.turn++ % 2) this.seeSun(pos, models); else this.spread(pos);
   }
 
