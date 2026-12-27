@@ -8,6 +8,7 @@ import { FINISH, makeSurfaces } from './surfaces.js';
 import { FLAT } from './rain.js';
 import { receiveGI, carGlow } from './gi.js';
 import { TEAMS, COMPOUNDS } from './circuits.js';
+import { brakeGlow, brakeHeat, brakeMaterial } from './brakes.js';
 import { flexible, newFlex, SAG } from './tyreflex.js';
 import { Suspension, WHEELS } from './suspension.js';
 
@@ -154,7 +155,7 @@ export class CarModel {
     this.flap = new THREE.Mesh(L.flap, S.paint);
     this.flap.position.set(0, 0.935, -2.5); this.flap.rotation.x = 0.62;
     this.chassis.add(this.flap);
-    this.wheels = [];
+    this.wheels = []; this.heat = 0; this.hot = [brakeMaterial(), brakeMaterial()]; // rear, front
     for (const [x, z, front] of WHEELS) {
       const hub = new THREE.Group(); hub.position.set(x, 0.36, z);
       const w = front ? S.wf : S.wr, m = new THREE.Mesh(w.tyre, S.rubber); m.add(new THREE.Mesh(w.rim, S.parts));
@@ -162,8 +163,9 @@ export class CarModel {
       m.add(r); hub.add(m); this.group.add(hub);
       const arm = new THREE.Group(); arm.position.set(Math.sign(x) * HINGE, 0.36, 0); this.chassis.add(arm);
       for (const [geo, mat] of S.arms[this.wheels.length]) arm.add(new THREE.Mesh(geo, S[mat]));
+      const disc = brakeGlow(front, this.hot[front]); m.add(disc);
       const flex = newFlex(front); // soft materials for close up, the shared stiff ones from afar
-      this.wheels.push({ hub, m, r, front, arm, flex: flex.value, tyre: flexible(S.rubber, flex), stripe: flexible(S.comp.M, flex) });
+      this.wheels.push({ hub, m, r, disc, front, arm, flex: flex.value, tyre: flexible(S.rubber, flex), stripe: flexible(S.comp.M, flex) });
     }
     this.suspension = new Suspension(); this.flapA = 0.62; this.spin = 0;
     this.compound('M');
@@ -171,7 +173,7 @@ export class CarModel {
 
   compound(k) { if (k === this._c) return; this._c = k; for (const w of this.wheels) { w.stripe.color.copy(shared.comp[k].color); w.stripe.emissive.copy(shared.comp[k].color); } }
 
-  dispose() { this.group.removeFromParent(); this.glow.material.dispose(); for (const w of this.wheels) { w.tyre.dispose(); w.stripe.dispose(); } }
+  dispose() { this.group.removeFromParent(); this.glow.material.dispose(); this.hot.forEach((m) => m.dispose()); for (const w of this.wheels) { w.tyre.dispose(); w.stripe.dispose(); } }
 
   sync(c, dt, distance = 0, track = null) {
     this.hi.visible = distance < 38; this.lo.visible = !this.hi.visible;
@@ -185,7 +187,10 @@ export class CarModel {
     this.flap.rotation.x = this.flapA;
     this.spin = (this.spin + c.v * dt / 0.36) % (Math.PI * 2);
     const st = THREE.MathUtils.clamp(c.steer, -1, 1) * 0.3 / (1 + Math.abs(c.v) * 0.025);
+    this.heat = brakeHeat(this.heat, c.v, c.longAcc || 0, c.wet, dt);
+    this.hot[1].uniforms.heat.value = this.heat; this.hot[0].uniforms.heat.value = this.heat * 0.8; // the front brakes do most of the work
     this.wheels.forEach((w, i) => {
+      w.disc.visible = this.heat > 0.06 && distance < 90;
       const q = sus.wheels[i], side = Math.sign(q.x);
       w.m.rotation.x = this.spin; if (w.front) w.hub.rotation.y = st;
       w.m.material = this.hi.visible ? w.tyre : shared.rubber; w.r.material = this.hi.visible ? w.stripe : shared.comp[this._c];

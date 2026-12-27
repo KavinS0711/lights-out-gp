@@ -50,6 +50,7 @@ A 3D Grand Prix racing game that runs in your browser. Ten cars, three circuits,
 - Ray-marched volumetric clouds
 - A GPU particle system for spray, mist, tyre smoke, dust, stones and sparks
 - Rubber that tears off hard-working tyres, tumbles through the air and collects off the racing line
+- Brake discs that heat up and glow red through the wheels, then cool on the straights
 - HDR bloom on floodlights, tail lights, sparks and the sun
 - Motion blur worked out separately for the track and each car, so your own car stays sharp
 - Resolution that drops automatically if your computer can't keep up
@@ -108,6 +109,7 @@ blender -b --factory-startup -P blender/build_car.py
 | `src/rain.js`, `src/puddles.js` | Rain, reflections and puddles |
 | `src/suspension.js` | Springs, dampers and bumps |
 | `src/tyreflex.js` | Tyre shape under load |
+| `src/brakes.js` | Brake heat and glow |
 | `src/clouds.js`, `src/gi.js` | Clouds and bounced light |
 | `src/particles.js`, `src/effects.js` | Particle system and what sets it off |
 | `src/bloom.js`, `src/motion.js` | Bloom and motion blur |
