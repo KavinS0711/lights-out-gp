@@ -3,7 +3,7 @@ const HELD = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
   Space: 'drs', KeyE: 'ers', KeyB: 'back',
 };
-const TAP = { KeyC: 'camera', KeyP: 'pit', KeyR: 'reset', KeyM: 'mute', KeyG: 'gi', KeyL: 'bloom', KeyK: 'motion', Escape: 'pause', Digit1: 'soft', Digit2: 'medium', Digit3: 'hard' };
+const TAP = { KeyC: 'camera', KeyP: 'pit', KeyR: 'reset', KeyM: 'mute', KeyG: 'gi', KeyL: 'bloom', KeyK: 'motion', KeyH: 'haze', Escape: 'pause', Digit1: 'soft', Digit2: 'medium', Digit3: 'hard' };
 const PAD_TAP = { 3: 'camera', 1: 'pit', 9: 'pause', 8: 'reset' };
 
 export class Input {

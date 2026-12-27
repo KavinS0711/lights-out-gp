@@ -6,6 +6,7 @@ import { World } from './world.js';
 import { Rain, FLAT } from './rain.js';
 import { MotionBlur } from './motion.js';
 import { Bloom, HDR } from './bloom.js';
+import { HeatHaze } from './haze.js';
 import { GlobalIllumination, lightGlow } from './gi.js';
 import { CarModel, loadCars, setCarReflections } from './carmodel.js';
 import { Effects } from './effects.js';
@@ -35,7 +36,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 let quality = Math.min(devicePixelRatio, 1.5);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.25, 5000);
 const gi = new GlobalIllumination(renderer);
-const bloom = new Bloom(renderer), motion = new MotionBlur(renderer, HDR);
+const bloom = new Bloom(renderer), motion = new MotionBlur(renderer, HDR), haze = new HeatHaze(renderer);
 const rain = new Rain(scene, renderer); camera.layers.enable(FLAT);
 const fx = new Effects(scene), sound = new Sound(), hud = new Hud();
 const tracks = {}, outlines = {};
@@ -46,7 +47,8 @@ const ghostKey = () => 'ghost.' + (set.weather === 'Rain' ? 'wet.' : '') + set.c
 const getTrack = (id) => (tracks[id] ||= new Track(CIRCUITS.find((c) => c.id === id)));
 
 function draw() { gi.update(models[race.cars.indexOf(race.player)].group.position, models); 
-  world.clouds.render(camera, performance.now() / 1000); rain.draw(scene, camera, performance.now() / 1000, bloom.begin()); bloom.finish(motion.apply(bloom.target, camera, models)); }
+  world.clouds.render(camera, performance.now() / 1000); rain.draw(scene, camera, performance.now() / 1000, bloom.begin()); 
+  const hot = haze.draw(bloom.target, camera, models, race.cars, performance.now() / 1000); bloom.finish(motion.apply(bloom.target, camera, models), hot); }
 function resize() { renderer.setPixelRatio(quality); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 
@@ -57,7 +59,7 @@ function prepare() {
   if (t !== track || raining !== !!world.theme.wet) {
     world?.dispose(); track = t; world = new World(scene, renderer, t, raining); renderer.toneMappingExposure = world.theme.exposure;
     setCarReflections(world.env.texture, !!world.theme.night); rain.setWorld(world); gi.setWorld(world);
-    sound.wet = raining; fx.setWorld(world); motion.amount = raining ? 0.55 : 1; // keeps the wet road's mirror readable
+    sound.wet = raining; fx.setWorld(world); haze.setWorld(world); motion.amount = raining ? 0.55 : 1; // keeps the wet road's mirror readable
   }
   models.forEach((m) => m.dispose()); ghost?.dispose(); ghost = null;
   race = new Race(track, { mode: set.mode, laps: set.laps, difficulty: set.difficulty, team: set.team, wet: raining, tyre: raining ? set.rainTyre : set.tyre, grid: set.grid, assists: set.assists });
@@ -188,6 +190,7 @@ const input = new Input((a) => {
   const p = race.player;
   if (a === 'gi') { gi.on = CarModel.glow = !gi.on; hud.message(`Bounce light ${gi.on ? 'on' : 'off'}`, 1200); }
   if (a === 'motion') { motion.on = !motion.on; hud.message(`Motion blur ${motion.on ? 'on' : 'off'}`, 1200); }
+  if (a === 'haze') { haze.on = !haze.on; hud.message(`Heat haze ${haze.on ? 'on' : 'off'}`, 1200); }
   if (a === 'bloom') { bloom.on = !bloom.on; hud.message(`Bloom ${bloom.on ? 'on' : 'off'}`, 1200); }
   if (a === 'camera') { set.camera = (set.camera + 1) % 4; save(); }
   if (a === 'reset') { race.respawn(); cam.h = p.h; }
@@ -342,4 +345,4 @@ function frame(t) {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'race') pause(); });
 loadCars().then(() => { buildMenu(); prepare(); resize(); toMenu(); requestAnimationFrame(frame); });
-window.game = { get race() { return race; }, get track() { return track; }, get world() { return world; }, get state() { return state; }, set, input, tick, gi, rain, fx, bloom, motion, renderer, scene, camera, start: startSession, render: draw };
+window.game = { get race() { return race; }, get track() { return track; }, get world() { return world; }, get state() { return state; }, set, input, tick, gi, rain, fx, bloom, motion, haze, renderer, scene, camera, start: startSession, render: draw };

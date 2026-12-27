@@ -32,8 +32,8 @@ export class Bloom {
     this.up = pass({ amount: { value: SPREAD } }, `uniform float amount;
       vec3 at(float x, float y){ return texture2D(src, u + vec2(x, y) * px).rgb; }
       void main(){ gl_FragColor = vec4((at(0., 0.) * 4. + (at(1., 0.) + at(-1., 0.) + at(0., 1.) + at(0., -1.)) * 2. + at(1., 1.) + at(-1., 1.) + at(1., -1.) + at(-1., -1.)) / 16. * amount, 1.); }`, { blending: THREE.AdditiveBlending, transparent: true });
-    this.final = pass({ glow: { value: this.mips[0].texture }, strength: { value: 0 } }, `uniform sampler2D glow; uniform float strength;
-      void main(){ gl_FragColor = vec4(texture2D(src, u).rgb, 1.);
+    this.final = pass({ glow: { value: this.mips[0].texture }, strength: { value: 0 }, haze: { value: null }, bend: { value: 0 } }, `uniform sampler2D glow, haze; uniform float strength, bend;
+      void main(){ vec2 at = bend > 0. ? clamp(u + texture2D(haze, u).rg, 0., 1.) : u; gl_FragColor = vec4(texture2D(src, at).rgb, 1.);
         if (strength > 0.) gl_FragColor.rgb += texture2D(glow, u).rgb * strength;
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -51,8 +51,8 @@ export class Bloom {
     return this.target;
   }
 
-  /** Add the glow to an HDR image and show it on screen. */
-  finish(src) {
+  /** Add the glow to an HDR image and show it on screen. haze: optional image of how far hot air shifts each pixel. */
+  finish(src, haze = null) {
     const r = this.renderer, clear = r.autoClear, run = (quad, from, to) => {
       const m = quad.material.uniforms; m.src.value = from.texture; m.px.value.set(1 / from.width, 1 / from.height); r.setRenderTarget(to); quad.render(r);
     };
@@ -63,6 +63,7 @@ export class Bloom {
       for (let i = 1; i < LEVELS; i++) run(this.down, this.mips[i - 1], this.mips[i]);
       for (let i = LEVELS - 1; i > 0; i--) run(this.up, this.mips[i], this.mips[i - 1]);
     }
+    this.final.material.uniforms.haze.value = haze; this.final.material.uniforms.bend.value = haze ? 1 : 0;
     this.final.material.uniforms.strength.value = this.on ? STRENGTH / r.toneMappingExposure : 0;
     run(this.final, src, null); r.autoClear = clear;
   }
