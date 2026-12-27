@@ -113,6 +113,7 @@ export class Race {
       if (this.clock >= this.go) { this.state = 'race'; this.lights = 0; this.emit('go'); }
       const p = this.player;
       p.throttle = input.throttle;
+      p.steer += clamp(input.steer - p.steer, -7 * dt, 7 * dt); // the front wheels turn while you wait
       p.rpm += ((input.throttle ? 0.75 + Math.random() * 0.1 : 0.22) - p.rpm) * Math.min(1, dt * 8);
       return;
     }
@@ -194,8 +195,9 @@ export class Race {
     if (loose) acc -= vf * (c.surface === 'gravel' ? 0.5 : 0.22);
 
     // Steering: full lock asks for slightly more than the tyres can give.
-    const rate = steer * c.steer < 0 ? 13 : steer === 0 ? 7.5 : 4.2; // switching sides first snaps the wheel back to the middle
+    const rate = steer * c.steer < 0 ? 16 : steer === 0 ? 7.5 : 6.5; // switching sides first snaps the wheel back to the middle
     const analog = input.analog ? 14 : rate;
+    c.hands = steer === 0 ? (c.hands || 0) + dt : 0; // seconds since you last steered
     c.steer += clamp(steer - c.steer, -analog * dt, analog * dt);
     const kMax = Math.min(0.09, 1.07 * latAvail / Math.max(vf * vf, 1));
     let want = vf * kMax * c.steer;
@@ -204,7 +206,7 @@ export class Race {
     if (this.opts.assists === 'Full' && !loose && steer === 0 && v > 15) {
       const p = T.pose(c.s + v * 0.12);
       let dh = p.h - c.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
-      if (Math.abs(dh) < 0.35) want += dh * 1.3;
+      if (Math.abs(dh) < 0.35) want += dh * 1.3 * smooth((c.hands - 0.5) / 0.8); // wait a moment, or it would undo a quick tap
     }
     c.yaw += (want - c.yaw) * Math.min(1, dt * 14);
     c.h += c.yaw * dt;

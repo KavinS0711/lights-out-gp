@@ -191,7 +191,7 @@ export class CarModel {
     this.flapA += ((c.drsOpen ? 0.03 : 0.62) - this.flapA) * Math.min(1, dt * 14);
     this.flap.rotation.x = this.flapA;
     this.spin = (this.spin + c.v * dt / 0.36) % (Math.PI * 2);
-    const st = THREE.MathUtils.clamp(c.steer, -1, 1) * 0.3 / (1 + Math.abs(c.v) * 0.025);
+    const st = THREE.MathUtils.clamp(c.steer, -1, 1) * 0.34 / (1 + Math.abs(c.v) * 0.012);
     this.heat = brakeHeat(this.heat, c.v, c.longAcc || 0, c.wet, dt);
     this.hot[1].uniforms.heat.value = this.heat; this.hot[0].uniforms.heat.value = this.heat * 0.8; // the front brakes do most of the work
     this.wheels.forEach((w, i) => {

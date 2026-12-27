@@ -315,7 +315,7 @@ function nearestRival() {
 
 /* ---------- Main loop ---------- */
 function tick(dt) {
-  const inp = input.read();
+  const inp = input.read(dt);
   if (state === 'race' || state === 'results') {
     race.update(dt, inp);
     events();
@@ -345,8 +345,9 @@ let lastT = 0;
 function frame(t) {
   requestAnimationFrame(frame);
   const raw = (t - lastT) / 1000; lastT = t;
-  const dt = clamp(raw, 0.001, 0.05);
-  tick(dt);
+  // On slow frames take several small steps, so the race and the steering keep their real speed
+  const dt = clamp(raw, 0.001, 0.2), steps = Math.ceil(dt / 0.034);
+  for (let i = 0; i < steps; i++) tick(dt / steps);
   draw();
   if (state === 'race') quality.frame(raw);
 }
