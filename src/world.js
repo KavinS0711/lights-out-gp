@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HW, KERB, mod, clamp, smooth } from './track.js';
+import { kerbs } from './suspension.js';
 import { ground, ribbed } from './ground.js';
 import { wetTheme } from './rain.js';
 import { Forest } from './trees.js';
@@ -221,11 +222,7 @@ export class World {
       const a = () => s * (HW - 0.1), b = (i, q) => s * (HW + w(q));
       this.add(this.ribbon(s > 0 ? [b, a] : [a, b], 0.035, (c) => c.set(0xffffff), from, len, 3), km);
     };
-    for (const c of T.corners) {
-      const len = c.to - c.from;
-      kerb(c.from - 3, len + 6, c.sign);
-      if (c.k > 1 / 130) { kerb(c.to - Math.round(len * 0.25), Math.round(len * 0.25) + 14, -c.sign); kerb(c.from - 12, 14, -c.sign); }
-    }
+    for (const [from, len, side] of kerbs(T)) kerb(from, len, side);
   }
 
   runs(arr, fn) {

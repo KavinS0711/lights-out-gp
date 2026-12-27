@@ -317,7 +317,7 @@ function tick(dt) {
   }
   if (state !== 'paused') {
     motion.moved += dt;
-    models.forEach((m, i) => m.sync(race.cars[i], dt, m.group.position.distanceTo(camera.position)));
+    models.forEach((m, i) => m.sync(race.cars[i], dt, m.group.position.distanceTo(camera.position), track));
     models[race.cars.indexOf(race.player)].group.visible = true;
     fx.guide(track, race.player, state === 'race' && set.assists !== 'Off' && race.player.manual);
     fx.update(dt, rain.on && rain.reflect);

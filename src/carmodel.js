@@ -8,6 +8,7 @@ import { FINISH, makeSurfaces } from './surfaces.js';
 import { FLAT } from './rain.js';
 import { receiveGI, carGlow } from './gi.js';
 import { TEAMS, COMPOUNDS } from './circuits.js';
+import { Suspension, WHEELS } from './suspension.js';
 
 const COLORS = { carbon: 0x202328, dark: 0x050506, metal: 0x8b9096, visor: 0x0a0c12, light: 0xff1414, rubber: 0x161616, rim: 0x4a4e55 };
 const PAINTED = ['body', 'accent', 'helmet', 'visor'];
@@ -15,7 +16,35 @@ const only = (parts, ...mats) => parts.filter((p) => mats.includes(p.mat));
 const except = (parts, ...mats) => parts.filter((p) => !mats.includes(p.mat));
 let shared;
 
-const WHEELS = [[0.8, 1.75, 1], [-0.8, 1.75, 1], [0.76, -1.65, 0], [-0.76, -1.65, 0]];
+const HINGE = 0.15; // where the suspension arms meet the body, metres from the middle
+
+// Take the suspension arms and brake drums off the body, one set per wheel, so they can swing with it.
+function splitArms(parts) {
+  const body = [], arms = WHEELS.map(() => []);
+  for (const { mat, geo } of parts) {
+    if (mat !== 'carbon' && mat !== 'metal') { body.push({ mat, geo }); continue; }
+    const p = geo.attributes.position, ix = geo.index.array, up = Array.from({ length: p.count }, (_, i) => i), at = new Map();
+    const root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+    for (let i = 0; i < p.count; i++) { // corners in the same place belong together
+      const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 5000)).join(); if (at.has(k)) up[root(i)] = root(at.get(k)); else at.set(k, i);
+    }
+    for (let t = 0; t < ix.length; t += 3) { up[root(ix[t])] = root(ix[t + 1]); up[root(ix[t + 1])] = root(ix[t + 2]); }
+    const boxes = new Map();
+    for (let i = 0; i < p.count; i++) { const r = root(i); if (!boxes.has(r)) boxes.set(r, new THREE.Box3()); boxes.get(r).expandByPoint(new THREE.Vector3().fromBufferAttribute(p, i)); }
+    const home = new Map([...boxes].map(([r, b]) => [r, WHEELS.findIndex(([x, z]) => (x > 0 ? b.min.x > 0.04 && b.max.x > 0.5 && b.max.x < 0.8 : b.max.x < -0.04 && b.min.x < -0.5 && b.min.x > -0.8) && b.min.z > z - 0.45 && b.max.z < z + 0.45 && b.min.y > 0.14 && b.max.y < 0.6)]));
+    const pick = (w) => {
+      const keep = []; for (let t = 0; t < ix.length; t += 3) if (home.get(root(ix[t])) === w) keep.push(ix[t], ix[t + 1], ix[t + 2]);
+      if (!keep.length) return null;
+      const used = [...new Set(keep)], to = new Map(used.map((v, i) => [v, i])), g = new THREE.BufferGeometry();
+      for (const n in geo.attributes) { const a = geo.attributes[n], k = a.itemSize, o = new Float32Array(used.length * k); used.forEach((v, i) => { for (let j = 0; j < k; j++) o[i * k + j] = a.getComponent(v, j); }); g.setAttribute(n, new THREE.BufferAttribute(o, k)); }
+      g.setIndex(keep.map((v) => to.get(v))); return g;
+    };
+    const rest = pick(-1); if (rest) body.push({ mat, geo: rest });
+    WHEELS.forEach(([x], w) => { const g = pick(w); if (g) arms[w].push({ mat, geo: g.translate(-Math.sign(x) * HINGE, -0.36, 0) }); });
+  }
+  if (arms.some((a) => !a.length)) throw new Error('No suspension arms found in car.glb');
+  return { body, arms };
+}
 
 // Cheap stand-in that casts the whole car's shadow in one draw call: low-detail body plus four cylinders.
 function shadowShape(parts) {
@@ -49,6 +78,7 @@ export async function loadCars() {
     node.traverse((o) => { if (o.isMesh) src[node.name].push({ mat: o.material.name, geo: o.geometry }); });
   }
   for (const k of ['body', 'body_lod', 'flap', 'wheel_f', 'wheel_r', 'ring_f', 'ring_r']) if (!src[k]?.length) throw new Error('car.glb has no part called ' + k);
+  const split = splitArms(src.body); src.body = split.body;
   const comp = {};
   for (const k in COMPOUNDS) comp[k] = new THREE.MeshStandardMaterial({ color: COMPOUNDS[k].color, roughness: 0.65, emissive: COMPOUNDS[k].color, emissiveIntensity: 0.18 });
   shared = {
@@ -61,6 +91,7 @@ export async function loadCars() {
     light: { geo: mergeGeometries([[0, 0.285, -2.452, 0.074, 0.084], [0.499, 0.67, -2.482, 0.024, 0.144], [-0.499, 0.67, -2.482, 0.024, 0.144]].map(([x, y, z, w, h]) => new THREE.BoxGeometry(w, h, 0.012).translate(x, y, z))), mat: new THREE.MeshBasicMaterial({ color: new THREE.Color(16, 0.22, 0.12) }) },
     ...makeSurfaces(),
     wf: wheel(src.wheel_f), wr: wheel(src.wheel_r), rf: src.ring_f[0].geo, rr: src.ring_r[0].geo,
+    arms: split.arms.map((a) => [['carbon', 'carbon'], ['metal', 'parts']].map(([mat, m]) => [only(a, mat), m]).filter(([l]) => l.length).map(([l, m]) => [tint(l, COLORS), m])),
   };
   for (const m of [shared.paint, shared.carbon, shared.parts, shared.rubber, ...Object.values(comp)]) receiveGI(m);
 }
@@ -128,30 +159,33 @@ export class CarModel {
       const w = front ? S.wf : S.wr, m = new THREE.Mesh(w.tyre, S.rubber); m.add(new THREE.Mesh(w.rim, S.parts));
       const r = new THREE.Mesh(front ? S.rf : S.rr, S.comp.M);
       m.add(r); hub.add(m); this.group.add(hub);
-      this.wheels.push({ hub, m, front }); this.rings.push(r);
+      const arm = new THREE.Group(); arm.position.set(Math.sign(x) * HINGE, 0.36, 0); this.chassis.add(arm);
+      for (const [geo, mat] of S.arms[this.wheels.length]) arm.add(new THREE.Mesh(geo, S[mat]));
+      this.wheels.push({ hub, m, front, arm }); this.rings.push(r);
     }
-    this.roll = 0; this.dive = 0; this.flapA = 0.62; this.spin = 0;
+    this.suspension = new Suspension(); this.flapA = 0.62; this.spin = 0;
     this.compound('M');
   }
 
   compound(k) { if (k === this._c) return; this._c = k; for (const r of this.rings) r.material = shared.comp[k]; }
 
-  sync(c, dt, distance = 0) {
+  sync(c, dt, distance = 0, track = null) {
     this.hi.visible = distance < 38; this.lo.visible = !this.hi.visible;
     this.glow.visible = distance < 38 && CarModel.glow;
-    const e = Math.min(1, dt * 9);
     this.group.position.set(c.x, c.y, c.z);
     this.group.rotation.set(-c.pitch, c.h, 0, 'YXZ');
-    this.roll += (THREE.MathUtils.clamp(c.latAcc / 45, -1, 1) * 0.022 - this.roll) * e;
-    this.dive += (THREE.MathUtils.clamp(-c.longAcc / 45, -1, 1) * 0.018 - this.dive) * e;
-    const rough = c.surface === 'road' || !c.v ? 0 : (c.surface === 'kerb' ? 0.006 : 0.02) * Math.min(1, Math.abs(c.v) / 25);
-    this.chassis.rotation.set(this.dive + (Math.random() - 0.5) * rough, 0, -this.roll + (Math.random() - 0.5) * rough);
-    this.chassis.position.y = (Math.random() - 0.5) * rough * 1.6;
+    const sus = this.suspension; if (track && dt > 0) sus.step(c, track, dt);
+    this.chassis.rotation.set(sus.pitch, 0, sus.roll); this.chassis.position.y = sus.y;
     this.flapA += ((c.drsOpen ? 0.03 : 0.62) - this.flapA) * Math.min(1, dt * 14);
     this.flap.rotation.x = this.flapA;
     this.spin = (this.spin + c.v * dt / 0.36) % (Math.PI * 2);
     const st = THREE.MathUtils.clamp(c.steer, -1, 1) * 0.3 / (1 + Math.abs(c.v) * 0.025);
-    for (const w of this.wheels) { w.m.rotation.x = this.spin; if (w.front) w.hub.rotation.y = st; }
+    this.wheels.forEach((w, i) => {
+      const q = sus.wheels[i], side = Math.sign(q.x);
+      w.m.rotation.x = this.spin; if (w.front) w.hub.rotation.y = st;
+      w.hub.position.y = 0.36 + q.y; w.arm.visible = this.hi.visible;
+      w.arm.rotation.z = side * (q.y - (sus.y + q.x * sus.roll - q.z * sus.pitch)) / (Math.abs(q.x) - HINGE); // swing to meet the wheel
+    });
     // As in real F1, the tail light flashes in the rain. In the dry it shows when the car slows and recharges.
     this.light.visible = c.wet ? (performance.now() + c.id * 97) % 250 < 150 : c.brake > 0.15 && c.v > 5;
     this.compound(c.tyre);
