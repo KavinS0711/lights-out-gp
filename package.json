@@ -1,0 +1,17 @@
+{
+  "name": "lights-out-gp",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "test": "node test/sim.test.mjs && node test/sim.test.mjs \"\" wet && node test/slippery.test.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

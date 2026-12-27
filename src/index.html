@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lights Out GP</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23101318'/><circle cx='16' cy='16' r='9' fill='%23ff2a1f'/></svg>">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="view" aria-label="Race view"></canvas>
+
+<main id="menu">
+  <header><h1>Lights Out GP</h1></header>
+  <section><h2>Session</h2><div class="seg" data-set="mode"></div></section>
+  <section><h2>Circuit</h2><div id="circuits"></div></section>
+  <section><h2>Team</h2><div id="teams"></div></section>
+  <section id="rows"></section>
+  <button id="go" type="button">Start race</button>
+</main>
+<aside id="keys"></aside>
+
+<div id="hud" hidden>
+  <ol id="tower"></ol>
+  <div id="topright"><canvas id="map" width="360" height="300"></canvas><dl id="times"></dl></div>
+  <div id="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="msg" role="status"></div>
+  <div id="radio"></div>
+  <div id="dash">
+    <div id="revs"></div>
+    <div id="main"><span id="gear">1</span><span id="speed">0</span><small>km/h</small></div>
+    <div id="pedals"><i id="thr"></i><i id="brk"></i></div>
+  </div>
+  <div id="status">
+    <div id="drs">DRS</div>
+    <div class="bar" id="ers"><span>ERS</span><b><i></i></b></div>
+    <div class="bar" id="tyre"><span>Tyres</span><b><i></i></b></div>
+    <div class="bar" id="dmg"><span>Wing</span><b><i></i></b></div>
+    <div id="pit"></div>
+  </div>
+</div>
+
+<div id="overlay" hidden><div id="sheet"></div></div>
+<div id="fail" hidden></div>
+<script>/*JS*/</script>
+</body>
+</html>

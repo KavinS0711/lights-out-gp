@@ -1,0 +1,114 @@
+# Lights Out GP
+
+A 3D Grand Prix racing game that runs in your browser. Ten cars, three circuits, real rain and a wet road that works like a mirror, all in a single HTML file that works offline.
+
+![Racing through the rain at night: tail lights and floodlights reflected in the wet road](docs/night-rain.jpg)
+
+## Highlights
+
+- **Rain that changes the race**: a slippery track, puddles that make the car slide, wet tyres, and spray that hides the cars ahead
+- **A road that mirrors the scene**, using screen space reflections
+- **23,000 trees on every circuit**, with full 3D models up close
+- **Volumetric clouds, global illumination, bloom and motion blur**
+- **Nothing to install**: download one file and play
+
+| | |
+|---|---|
+| ![Ardenwood, a forest circuit](docs/forest.jpg) | ![Costa Brisa, a coastal circuit](docs/coast.jpg) |
+
+![Waiting for the lights on a wet grid at Costa Brisa](docs/coast-rain.jpg)
+
+## Features
+
+**Racing**
+
+- Races of 3, 5, 10 or 20 laps against nine rivals, at Rookie, Pro or Ace level
+- Time trial against the ghost of your own best lap, saved separately for wet and dry
+- Three circuits: Costa Brisa (coastal), Ardenwood (forest) and Al Noor (desert night race)
+- Five teams, DRS, ERS boost, slipstreaming, tyre wear, damage and pit stops
+- Track limits, with warnings and time penalties
+- Driving assists: full, racing line only, or off
+
+**Rain**
+
+- Less grip and longer braking for you and your rivals
+- Wheelspin when you use too much throttle out of slow corners
+- Puddles that make the tyres float at speed. The ones you see are the ones that catch you
+- Intermediate, wet and slick tyres, each with its own grip
+- Flashing tail lights, so you can spot cars through the spray
+
+**Graphics**
+
+- Car modelled in Blender, with physically based paint, carbon fibre and rubber
+- Normal-mapped asphalt, grass, gravel and kerbs
+- Screen space reflections, with puddles and raindrop ripples on the road
+- Global illumination: sunlight bounces off the ground and the cars
+- Ray-marched volumetric clouds
+- A GPU particle system for spray, mist, tyre smoke, dust, stones and sparks
+- HDR bloom on floodlights, tail lights, sparks and the sun
+- Motion blur worked out separately for the track and each car, so your own car stays sharp
+- Resolution that drops automatically if your computer can't keep up
+
+## Play
+
+Download [`Lights Out GP.html`](Lights%20Out%20GP.html) and open it in a browser with WebGL 2, such as Chrome or Edge.
+
+If your laptop has two graphics chips, set your browser to **High performance** in Windows Settings > System > Display > Graphics.
+
+## Controls
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Steer | `A` `D` or arrow keys | Left stick |
+| Throttle / brake | `W` `S` or arrow keys | Right / left trigger |
+| Open DRS | `Space` | X |
+| ERS boost (hold) | `E` | A |
+| Call a pit stop | `P` | B |
+| Choose the next tyres | `1` `2` `3` | |
+| Change camera | `C` | Y |
+| Look back | `B` | Right bumper |
+| Return to the track | `R` | Back |
+| Pause | `Esc` | Start |
+| Mute | `M` | |
+| Bounced light / bloom / motion blur on or off | `G` / `L` / `K` | |
+
+## Built with
+
+JavaScript, [three.js](https://threejs.org), custom GLSL shaders and [Blender](https://www.blender.org), bundled with [esbuild](https://esbuild.github.io). Developed with Claude Code.
+
+## Run it from source
+
+Requires Node.js 20 or later.
+
+```bash
+npm install
+npm run dev      # http://localhost:5173, rebuilds on every reload
+npm run build    # writes Lights Out GP.html
+npm test         # laps and full races on every circuit, wet and dry
+```
+
+To rebuild the car model, run this with Blender 5.3. It writes `src/assets/car.glb`, which the game uses, and `blender/f1car.blend` to look at:
+
+```bash
+blender -b --factory-startup -P blender/build_car.py
+```
+
+## Where things are
+
+| File | What it does |
+|---|---|
+| `src/sim.js`, `src/track.js` | Driving, rivals, tyres, pit stops and race rules |
+| `src/circuits.js` | Circuits, teams and tyre grip |
+| `src/world.js`, `src/ground.js`, `src/trees.js` | Scenery, road surface and trees |
+| `src/rain.js`, `src/puddles.js` | Rain, reflections and puddles |
+| `src/clouds.js`, `src/gi.js` | Clouds and bounced light |
+| `src/particles.js`, `src/effects.js` | Particle system and what sets it off |
+| `src/bloom.js`, `src/motion.js` | Bloom and motion blur |
+| `src/carmodel.js`, `src/surfaces.js` | Car model and its materials |
+| `blender/build_car.py` | Builds the car in Blender |
+
+To add a circuit, give `src/circuits.js` a list of `[x, z, corner radius, elevation]` points and a colour theme.
+
+---
+
+The teams, drivers, sponsors and circuits are made up. This project is not affiliated with Formula 1.
